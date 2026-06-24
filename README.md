@@ -1,0 +1,12 @@
+    # ThreatIntel-Triage: SOC Incident Enrichment & Investigation Cockpit                                                                                                                                   
+                                                                                                                                                                                                            
+    ThreatIntel-Triage is a premium, client-side Security Operations Center (SOC) alert triage and forensics console. Designed specifically for security analysts, this serverless cockpit automates the    
+  bottleneck of Level-1 incident response by centralizing threat indicators (IPs, hashes, and domains) into an interactive investigation interface.                                                         
+                                                                                                                                                                                                            
+    ### 🛡️ Core Capabilities:                                                                                                                                                                               
+    * **Automated OSINT Enrichment Queue:** Connects to AbuseIPDB, VirusTotal, and Shodan API databases to score IP reputation, query DNS host records, and review malware family hashes.                   
+    * **Email Phishing Auditor & Defanger:** Automatically parses raw email headers for SPF/DKIM/DMARC alignment validation while extracting and safely defanging hyperlinks to prevent accidental analyst  
+  execution.                                                                                                                                                                                                
+    * **Sigma-Style Log Scanner:** Rules engine audits raw auth, SSH, and web access log dumps using preloaded search keyword and RegEx signatures (SQLi, bruteforcing, web shells).                        
+    * **Incident Mitigation Playbooks:** Simulates EDR isolation controls and firewall-blocking tasks, exporting standardized Markdown logs for reporting.                                                  
+    * **Dual Theme Engine:** Toggle seamlessly between Cyber Obsidian Dark and Solarized Light workspace palettes to fit any analyst environment.  
