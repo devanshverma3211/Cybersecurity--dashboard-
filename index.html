@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ThreatIntel-Triage: An automated security incident triage dashboard and Threat Intelligence enrichment tool designed for SOC Analysts. Built to automate log parsing, phishing email analysis, and OSINT IOC lookups.">
+    <title>ThreatIntel-Triage | SOC Incident Enrichment & Investigation Console</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-shield-halved glow-icon"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>IntelTriage</h2>
+                    <span>SOC L1 Console</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-item active" id="nav-dashboard" onclick="switchTab('dashboard')">
+                        <i class="fa-solid fa-gauge-high"></i>
+                        <span>Alert Dashboard</span>
+                    </li>
+                    <li class="nav-item" id="nav-phishing" onclick="switchTab('phishing')">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                        <span>Phishing Analyzer</span>
+                    </li>
+                    <li class="nav-item" id="nav-logs" onclick="switchTab('logs')">
+                        <i class="fa-solid fa-terminal"></i>
+                        <span>Log Parser</span>
+                    </li>
+                    <li class="nav-item" id="nav-settings" onclick="switchTab('settings')">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>API & Settings</span>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="analyst-profile">
+                <div class="avatar">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div class="profile-details">
+                    <h4>Devansh Verma</h4>
+                    <span class="badge badge-online">L1 SOC Analyst</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="main-header">
+                <div class="header-title">
+                    <h1 id="page-title">Alert Triage Dashboard</h1>
+                    <p class="subtitle" id="page-subtitle">Real-time alerts queue and automated IOC enrichment hub.</p>
+                </div>
+                <div class="header-status">
+                    <div class="header-status-top" style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
+                        <button class="btn btn-icon btn-sm" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme" style="height: 30px; width: 30px; border-radius: 50%;">
+                            <i class="fa-solid fa-sun"></i>
+                        </button>
+                        <div class="status-indicator" style="margin-bottom: 0;">
+                            <span class="pulse-dot green"></span>
+                            <span id="api-status-text">Simulated Mode (No API keys required)</span>
+                        </div>
+                    </div>
+                    <div class="system-time" id="system-time">
+                        <i class="fa-regular fa-clock"></i> <span>2026-06-24 08:55 UTC</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <section id="view-dashboard" class="tab-view active">
+                <!-- Metrics Panel -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-info">
+                            <span class="metric-label">Queue Size</span>
+                            <h3 id="stat-queue-size" class="metric-value">4</h3>
+                        </div>
+                        <div class="metric-icon blue"><i class="fa-solid fa-list-check"></i></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-info">
+                            <span class="metric-label">Critical Alerts</span>
+                            <h3 id="stat-critical-count" class="metric-value text-critical">1</h3>
+                        </div>
+                        <div class="metric-icon critical"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-info">
+                            <span class="metric-label">Enriched Alerts</span>
+                            <h3 id="stat-enriched-count" class="metric-value text-success">0</h3>
+                        </div>
+                        <div class="metric-icon success"><i class="fa-solid fa-bolt"></i></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-info">
+                            <span class="metric-label">Triage Time (Avg)</span>
+                            <h3 class="metric-value">4.2 min</h3>
+                        </div>
+                        <div class="metric-icon info"><i class="fa-regular fa-clock"></i></div>
+                    </div>
+                </div>
+
+                <!-- Splitted Dashboard View: Alerts list and Enrichment details -->
+                <div class="dashboard-split">
+                    <!-- Left: Alert List -->
+                    <div class="alert-list-container card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-list"></i> Alerts Queue</h3>
+                            <button class="btn btn-sm btn-outline" onclick="resetAlerts()"><i class="fa-solid fa-rotate-left"></i> Reset Queue</button>
+                        </div>
+                        <div class="alert-list" id="alerts-queue">
+                            <!-- JS populated -->
+                        </div>
+                    </div>
+
+                    <!-- Right: Threat Intel Enrichment Panel -->
+                    <div class="enrichment-panel card" id="enrichment-panel">
+                        <div class="empty-enrichment-state" id="empty-enrichment-state">
+                            <i class="fa-solid fa-radar fa-5x"></i>
+                            <h3>No Alert Selected</h3>
+                            <p>Select a security alert from the queue to start automated header, file hash, and IP threat intelligence lookups.</p>
+                        </div>
+                        <div class="enrichment-details hidden" id="enrichment-details-content">
+                            <!-- Header Info -->
+                            <div class="enrichment-header">
+                                <div class="enrichment-header-left">
+                                    <div class="threat-score-gauge">
+                                        <svg class="gauge-ring" width="56" height="56" viewBox="0 0 36 36">
+                                            <path class="gauge-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="3.5" />
+                                            <path class="gauge-fill" id="threat-score-fill" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="var(--sev-critical)" stroke-dasharray="95, 100" stroke-width="3.5" stroke-linecap="round" />
+                                            <text x="18" y="21.5" class="gauge-text" id="threat-score-text">95</text>
+                                        </svg>
+                                        <div class="gauge-label">Score</div>
+                                    </div>
+                                    <div class="alert-identity">
+                                        <div class="badge badge-severity" id="enrich-severity">CRITICAL</div>
+                                        <h3 id="enrich-title">Suspicious Ransomware Canary File Execution</h3>
+                                        <p id="enrich-time"><i class="fa-solid fa-calendar-day"></i> 2026-06-24 08:50:11</p>
+                                    </div>
+                                </div>
+                                <div class="action-buttons">
+                                    <button class="btn btn-outline" id="btn-export-markdown" onclick="exportAlertReport()"><i class="fa-solid fa-file-export"></i> Export Report</button>
+                                </div>
+                            </div>
+
+                            <!-- Alert Context Details -->
+                            <div class="alert-context">
+                                <h4>Alert Context</h4>
+                                <table class="context-table">
+                                    <tr>
+                                        <th>Target Host</th>
+                                        <td id="enrich-host">FIN-WS-02</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Source IP / Account</th>
+                                        <td id="enrich-source">192.168.12.84 / jsmith</td>
+                                    </tr>
+                                    <tr>
+                                        <th>Triggering Indicator (IOC)</th>
+                                        <td><code id="enrich-ioc">e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code></td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <!-- Automated Analysis Status -->
+                            <div class="enrichment-progress-section">
+                                <div class="progress-header">
+                                    <span>Automated Enrichment Engine</span>
+                                    <span id="enrich-progress-status" class="text-success"><i class="fa-solid fa-circle-check"></i> Completed</span>
+                                </div>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill" id="enrich-progress-bar"></div>
+                                </div>
+                            </div>
+
+                            <!-- OSINT Results -->
+                            <div class="osint-results-grid">
+                                <!-- AbuseIPDB or Shodan -->
+                                <div class="osint-card" id="osint-card-ip">
+                                    <div class="osint-card-header">
+                                        <span><i class="fa-solid fa-network-wired"></i> AbuseIPDB Lookups</span>
+                                        <span id="ip-intel-source">198.51.100.42</span>
+                                    </div>
+                                    <div class="osint-card-body" id="ip-intel-body">
+                                        <!-- Log detail -->
+                                    </div>
+                                </div>
+
+                                <!-- VirusTotal -->
+                                <div class="osint-card" id="osint-card-vt">
+                                    <div class="osint-card-header">
+                                        <span><i class="fa-solid fa-bug"></i> VirusTotal Analysis</span>
+                                        <span id="vt-intel-hash">e3b0c44298f...</span>
+                                    </div>
+                                    <div class="osint-card-body" id="vt-intel-body">
+                                        <!-- Hash detail -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Mitigation Actions -->
+                            <div class="mitigation-section">
+                                <h4>Playbook Actions & Containment</h4>
+                                <div class="playbook-actions">
+                                    <button class="btn btn-danger btn-action" id="action-block-ip" onclick="runPlaybookAction('block-ip')"><i class="fa-solid fa-ban"></i> Block Source IP</button>
+                                    <button class="btn btn-warning btn-action" id="action-isolate-host" onclick="runPlaybookAction('isolate')"><i class="fa-solid fa-network-wired"></i> Isolate Host</button>
+                                    <button class="btn btn-outline btn-action" id="action-close-alert" onclick="runPlaybookAction('close')"><i class="fa-solid fa-check-double"></i> Mark Closed</button>
+                                </div>
+                                <div class="analyst-notes">
+                                    <label for="analyst-notes-textarea">Triage Notes & Investigation Log</label>
+                                    <textarea id="analyst-notes-textarea" placeholder="Describe findings, evidence parsed, and containment actions taken..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Phishing Analyzer View -->
+            <section id="view-phishing" class="tab-view">
+                <div class="phishing-grid">
+                    <!-- Left Column: Input EML/Header details -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-envelope-open"></i> Phishing Email Investigation</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="input-instruction">Paste raw email headers and/or body text below to parse authentication logs, extract URLs, and defang them.</p>
+                            <div class="input-group">
+                                <label for="phish-raw-input">Raw Email Headers & Body</label>
+                                <textarea id="phish-raw-input" placeholder="Paste headers like:
+From: malicious-sender@scams.com
+Return-Path: <spoofed@domain.com>
+Received: from mx1.spam-server.com
+Authentication-Results: spf=fail dkim=fail dmarc=fail
+
+Or paste the whole email content including links..."></textarea>
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" onclick="analyzeEmail()"><i class="fa-solid fa-wand-magic-sparkles"></i> Parse & Analyze Email</button>
+                                <button class="btn btn-outline" onclick="loadSampleEmail()"><i class="fa-solid fa-file-import"></i> Load Sample Phishing Email</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Results & Reputation checks -->
+                    <div class="card" id="phish-results-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-square-poll-vertical"></i> Analysis & Extraction Results</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="empty-phish-state" id="empty-phish-state">
+                                <i class="fa-solid fa-magnifying-glass-chart fa-4x"></i>
+                                <p>Provide email contents and click 'Parse & Analyze Email' to run investigation checks.</p>
+                            </div>
+                            
+                            <div class="phish-results-content hidden" id="phish-results-content">
+                                <!-- Auth Checks Status badges -->
+                                <div class="auth-grid">
+                                    <div class="auth-item" id="auth-spf">
+                                        <span class="auth-name">SPF</span>
+                                        <span class="badge" id="badge-spf">N/A</span>
+                                    </div>
+                                    <div class="auth-item" id="auth-dkim">
+                                        <span class="auth-name">DKIM</span>
+                                        <span class="badge" id="badge-dkim">N/A</span>
+                                    </div>
+                                    <div class="auth-item" id="auth-dmarc">
+                                        <span class="auth-name">DMARC</span>
+                                        <span class="badge" id="badge-dmarc">N/A</span>
+                                    </div>
+                                </div>
+
+                                <!-- Key metadata list -->
+                                <div class="meta-section">
+                                    <h4>Email Identity Headers</h4>
+                                    <table class="context-table small">
+                                        <tr>
+                                            <th>From (Sender)</th>
+                                            <td id="phish-res-from">Pending...</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Return-Path</th>
+                                            <td id="phish-res-return-path">Pending...</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Sending IP Server</th>
+                                            <td id="phish-res-ip">Pending...</td>
+                                        </tr>
+                                    </table>
+                                </div>
+
+                                <!-- Extracted URLs & Defanging status -->
+                                <div class="extracted-urls-section">
+                                    <h4>Extracted & Defanged Indicators</h4>
+                                    <div class="table-container">
+                                        <table class="context-table links-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Original Malicious URL</th>
+                                                    <th>Defanged (Safe Copy)</th>
+                                                    <th>OSINT Reputation</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="extracted-urls-tbody">
+                                                <!-- Dynamic rows -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- Incident Threat Verdict -->
+                                <div class="phish-verdict-alert" id="phish-verdict-alert">
+                                    <div class="verdict-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                                    <div class="verdict-text">
+                                        <h4 id="phish-verdict-title">Verdict: Suspicious Phishing Attempt</h4>
+                                        <p id="phish-verdict-desc">Headers failed verification checks and contained malicious indicators. Isolation or credential resets is advised.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Log Parser View -->
+            <section id="view-logs" class="tab-view">
+                <div class="logs-container-grid">
+                    <!-- Left side: Log Inputs & Detection Configuration -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-code"></i> Raw Security Logs</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="input-instruction">Paste Windows Event Logs, SSH Auth logs, or web server access logs. Apply detection profiles to identify threat patterns.</p>
+                            <div class="input-group">
+                                <label for="log-raw-input">Raw Logs</label>
+                                <textarea id="log-raw-input" class="mono-font" placeholder="Paste your security log dump here..."></textarea>
+                            </div>
+                            <div class="logs-configs">
+                                <div class="input-group select-group">
+                                    <label for="log-profile-select">Detection Profile</label>
+                                    <select id="log-profile-select" onchange="loadSampleLogs()">
+                                        <option value="">-- Choose Profile & Sample Logs --</option>
+                                        <option value="bruteforce">SSH Brute Force Attack Simulator</option>
+                                        <option value="sqli">Web Application SQL Injection (SQLi) Audit</option>
+                                        <option value="webshell">Web Shell Upload (IIS Access Logs)</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="log-rule-keyword">Search Keyword / RegEx Rule</label>
+                                    <input type="text" id="log-rule-keyword" placeholder="e.g., Failed password|UNION SELECT">
+                                </div>
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-primary" onclick="parseLogs()"><i class="fa-solid fa-filter"></i> Run Detection Audit</button>
+                                <button class="btn btn-outline" onclick="clearLogs()"><i class="fa-solid fa-trash-can"></i> Clear</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right side: Detection Results & Heatmap -->
+                    <div class="card" id="logs-results-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-receipt"></i> Detection Rule Matches</h3>
+                        </div>
+                        <div class="card-body">
+                            <!-- Empty State -->
+                            <div class="empty-logs-state" id="empty-logs-state">
+                                <i class="fa-solid fa-radar fa-4x"></i>
+                                <p>Select a profile or paste custom logs, then run the audit rules.</p>
+                            </div>
+
+                            <div class="logs-results-content hidden" id="logs-results-content">
+                                <!-- Stats strip -->
+                                <div class="logs-stats-strip">
+                                    <div class="log-stat">
+                                        <span class="stat-lbl">Lines Audited</span>
+                                        <span id="log-stat-total" class="stat-val">0</span>
+                                    </div>
+                                    <div class="log-stat">
+                                        <span class="stat-lbl">Matches Triggered</span>
+                                        <span id="log-stat-matches" class="stat-val text-critical">0</span>
+                                    </div>
+                                    <div class="log-stat">
+                                        <span class="stat-lbl">Unique IPs Found</span>
+                                        <span id="log-stat-ips" class="stat-val text-success">0</span>
+                                    </div>
+                                </div>
+
+                                <!-- Interactive output table -->
+                                <div class="log-output-header">
+                                    <h4>Highlighted Alert Matches</h4>
+                                </div>
+                                <div class="log-highlighted-view" id="log-highlighted-view">
+                                    <!-- Marked logs -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings / API Configuration View -->
+            <section id="view-settings" class="tab-view">
+                <div class="settings-card-wrapper">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-gears"></i> Integration & Configuration Settings</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="input-instruction">ThreatIntel-Triage operates in **Simulated Mode** by default, generating high-fidelity realistic IOC threat details. To run real lookups, toggle settings and supply API keys below.</p>
+                            
+                            <div class="settings-toggle-group">
+                                <div class="toggle-control">
+                                    <label class="switch">
+                                        <input type="checkbox" id="settings-toggle-simulated" checked onchange="toggleSimulatedMode()">
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <div class="toggle-text">
+                                        <h4>Enable Threat Simulation Mode</h4>
+                                        <p>Mock external service responses (AbuseIPDB, VirusTotal, Shodan) without using official API limits.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-divider"></div>
+
+                            <div class="api-keys-section" id="api-keys-section">
+                                <h3>API Authentication Keys</h3>
+                                <p class="small-desc text-warning"><i class="fa-solid fa-triangle-exclamation"></i> Keys are stored exclusively in your browser's local storage and sent directly to vendor servers. Never commit keys to public git repositories.</p>
+                                
+                                <div class="input-group">
+                                    <label for="settings-key-vt">VirusTotal Public API Key</label>
+                                    <div class="api-key-input-wrapper">
+                                        <input type="password" id="settings-key-vt" placeholder="Paste VirusTotal API key (64 character hash)">
+                                        <button class="btn btn-icon" onclick="togglePasswordVisibility('settings-key-vt')"><i class="fa-solid fa-eye"></i></button>
+                                    </div>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="settings-key-abuse">AbuseIPDB Key</label>
+                                    <div class="api-key-input-wrapper">
+                                        <input type="password" id="settings-key-abuse" placeholder="Paste AbuseIPDB API key">
+                                        <button class="btn btn-icon" onclick="togglePasswordVisibility('settings-key-abuse')"><i class="fa-solid fa-eye"></i></button>
+                                    </div>
+                                </div>
+
+                                <div class="input-group">
+                                    <label for="settings-key-shodan">Shodan Search API Key</label>
+                                    <div class="api-key-input-wrapper">
+                                        <input type="password" id="settings-key-shodan" placeholder="Paste Shodan API key">
+                                        <button class="btn btn-icon" onclick="togglePasswordVisibility('settings-key-shodan')"><i class="fa-solid fa-eye"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="btn-group">
+                                <button class="btn btn-primary" onclick="saveSettings()"><i class="fa-solid fa-save"></i> Save Configuration</button>
+                                <button class="btn btn-outline" onclick="resetSettings()"><i class="fa-solid fa-rotate-left"></i> Restore Defaults</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Script file -->
+    <script src="app.js"></script>
+</body>
+</html>
